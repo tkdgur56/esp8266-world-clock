@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP8266 World Clock</title>
+  <style>
+    body { font-family: -apple-system, sans-serif; background: #f0f4f8; margin: 0; padding: 16px; display: flex; justify-content: center; }
+    .card { background: #fff; padding: 20px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1); max-width: 420px; width: 100%; }
+    h2 { margin: 0 0 14px; color: #1e293b; font-size: 20px; text-align: center; }
+    .status { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 16px; text-align: center; }
+    .city { font-size: 21px; font-weight: bold; color: #0f172a; margin-bottom: 4px; }
+    .time { font-size: 16px; color: #475569; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+    .weather { font-size: 17px; font-weight: 600; color: #2563eb; }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #f1f5f9; padding: 10px 12px; border-radius: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+    .btn { text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; display: inline-block; }
+    .on { background: #16a34a; color: #fff; }
+    .off { background: #64748b; color: #fff; }
+    .sec { background: #e2e8f0; color: #334155; }
+    .sec.act { background: #2563eb; color: #fff; }
+    .list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .item { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #fff; }
+    .item.now { border-color: #2563eb; background: #eff6ff; }
+    .info { font-size: 14px; color: #0f172a; }
+    .sub { font-size: 12px; color: #64748b; }
+    .acts { display: flex; gap: 6px; }
+    .show { background: #2563eb; color: #fff; }
+    .del { background: #ef4444; color: #fff; }
+    form { display: flex; gap: 8px; margin-bottom: 12px; }
+    input[type=text] { flex: 1; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 15px; }
+    button { padding: 10px 16px; background: #2563eb; color: #fff; border: none; border-radius: 8px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .quick { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+    .quick a { text-decoration: none; background: #e2e8f0; color: #334155; padding: 6px 11px; border-radius: 20px; font-size: 13px; }
+    details.help { margin-top: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: #334155; }
+    details.help summary { cursor: pointer; font-weight: bold; color: #1e293b; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+    details.help summary::after { content: '▼'; font-size: 11px; color: #64748b; }
+    details.help[open] summary::after { content: '▲'; }
+    details.help ul { margin: 10px 0 0; padding-left: 18px; line-height: 1.6; }
+    details.help li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <!-- ESP8266 handleRoot()에 내장된 제어 대시보드 웹 사이트 소스 사본 -->
+  <div class="card">
+    <h2>World Clock Slide</h2>
+
+    <div class="status">
+      <div class="city">Seoul (SEO)</div>
+      <div class="time" id="clk">2026-12-14 15:00:00</div>
+      <div class="weather">5.2&deg;C &nbsp;|&nbsp; Hum 45%</div>
+    </div>
+
+    <div class="bar">
+      <a class="btn on" href="/slide?toggle=1">Slide: ON</a>
+      <div>
+        <a class="btn sec" href="/slide?sec=5">5s</a>
+        <a class="btn sec act" href="/slide?sec=10">10s</a>
+        <a class="btn sec" href="/slide?sec=15">15s</a>
+        <a class="btn sec" href="/slide?sec=30">30s</a>
+      </div>
+    </div>
+
+    <div class="list">
+      <div class="item now">
+        <div class="info"><b>Seoul</b><div class="sub">15:00 &middot; 5.2&deg;C &middot; 45%</div></div>
+        <div class="acts">
+          <a class="btn show" href="/select?idx=0">Show</a>
+          <a class="btn del" href="/delete?idx=0">Del</a>
+        </div>
+      </div>
+      <div class="item">
+        <div class="info"><b>Tokyo</b><div class="sub">15:00 &middot; 8.1&deg;C &middot; 52%</div></div>
+        <div class="acts">
+          <a class="btn show" href="/select?idx=1">Show</a>
+          <a class="btn del" href="/delete?idx=1">Del</a>
+        </div>
+      </div>
+      <div class="item">
+        <div class="info"><b>New York</b><div class="sub">01:00 &middot; 1.4&deg;C &middot; 60%</div></div>
+        <div class="acts">
+          <a class="btn show" href="/select?idx=2">Show</a>
+          <a class="btn del" href="/delete?idx=2">Del</a>
+        </div>
+      </div>
+    </div>
+
+    <form action="/add" method="GET">
+      <input type="text" name="city" placeholder="Add city (e.g. Paris)" required>
+      <button type="submit">Add</button>
+    </form>
+    <div class="quick">
+      <a href="/add?city=Seoul">+ Seoul</a>
+      <a href="/add?city=Tokyo">+ Tokyo</a>
+      <a href="/add?city=London">+ London</a>
+      <a href="/add?city=New%20York">+ New York</a>
+      <a href="/add?city=Paris">+ Paris</a>
+    </div>
+
+    <details class="help">
+      <summary>사용법 보기 (Help)</summary>
+      <ul>
+        <li><b>현재 화면</b>: 상단 카드에 지금 LCD에 표시 중인 도시의 실시간 시계와 날씨(5분마다 자동 갱신)가 나타납니다.</li>
+        <li><b>자동 순환(Slide)</b>: <b>Slide ON/OFF</b>로 여러 도시 자동 전환을 켜고 끌 수 있으며, <b>5s~30s</b> 버튼으로 전환 간격을 조절합니다.</li>
+        <li><b>목록 관리</b>: <b>Show</b>를 누르면 해당 도시가 LCD에 즉시 표시되고, <b>Del</b>로 목록에서 삭제할 수 있습니다. (최소 1개 유지)</li>
+        <li><b>도시 추가</b>: 영문 도시명(예: <i>Paris, Sydney</i>)을 입력해 <b>Add</b>를 누르거나 빠른 버튼을 누르면 최대 5개까지 등록됩니다.</li>
+        <li><b>자동 저장</b>: 등록한 도시와 순환 설정은 기기에 자동 저장되어 전원을 껐다 켜도 그대로 유지됩니다.</li>
+      </ul>
+    </details>
+  </div>
+
+  <script>
+    let e = Math.floor(Date.now() / 1000) + 9 * 3600;
+    const p = n => String(n).padStart(2, '0');
+    const tick = () => {
+      e++;
+      const d = new Date(e * 1000);
+      document.getElementById('clk').textContent =
+        `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())}`;
+    };
+    tick();
+    setInterval(tick, 1000);
+  </script>
+</body>
+</html>
